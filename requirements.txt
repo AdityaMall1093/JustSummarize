@@ -1,0 +1,56 @@
+# ==============================
+# Text Summarization Project
+# Install with: pip install -r requirements.txt
+# ==============================
+
+# --- Core NLP / Models ---
+transformers>=4.40.0
+torch>=2.2.0
+sentencepiece>=0.2.0
+tokenizers>=0.19.0
+accelerate>=0.30.0
+datasets>=2.19.0
+huggingface-hub>=0.23.0
+
+# --- Classic / Extractive Summarization ---
+nltk>=3.8.1
+spacy>=3.7.0
+scikit-learn>=1.4.0
+networkx>=3.2          # TextRank-style graph ranking
+sumy>=0.11.0
+
+# --- Evaluation ---
+evaluate>=0.4.2
+rouge-score>=0.1.2
+bert-score>=0.3.13
+
+# --- Data Handling ---
+numpy>=1.26.0
+pandas>=2.2.0
+tqdm>=4.66.0
+
+# --- Document Input (PDF, DOCX, HTML, web) ---
+pypdf>=4.0.0
+pillow>=10.0.0
+pytesseract>=0.3.10    # also needs the Tesseract program installed (see notes)
+python-docx>=1.1.0
+beautifulsoup4>=4.12.0
+lxml>=5.1.0
+requests>=2.31.0
+
+# --- LLM API (optional: for API-based summarization) ---
+anthropic>=0.40.0
+
+# --- LangChain (chains, map-reduce summarization, text splitting) ---
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-community>=0.3.0
+langchain-text-splitters>=0.3.0
+langchain-anthropic>=0.3.0
+langchain-huggingface>=0.1.0
+
+# --- App / Serving (optional) ---
+fastapi>=0.110.0
+uvicorn>=0.29.0
+streamlit>=1.33.0
+python-dotenv>=1.0.0

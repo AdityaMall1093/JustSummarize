@@ -1,0 +1,214 @@
+"""Summarize PDF, text, and image files, or pasted text.
+
+Run with no arguments for an interactive menu:
+    python summarize_any.py
+
+Or pass one or more files directly:
+    python summarize_any.py report.pdf notes.txt photo.png
+
+- Text files (.txt, .md): read directly
+- PDF files: text extracted page by page with pypdf
+- Images: text extracted with OCR (Tesseract); if the image has little or no
+  text (a photo, for example), a short caption is generated with BLIP instead
+
+Extracted text goes through the LangChain + BART map-reduce summarizer in
+summarize_langchain.py (keep both files in the same folder).
+"""
+
+import sys
+from pathlib import Path
+
+import pytesseract
+from PIL import Image
+from pypdf import PdfReader
+
+from summarize_langchain import summarize
+
+# Windows: use the default Tesseract install location if it isn't on PATH
+_WIN_TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+if sys.platform == "win32" and _WIN_TESSERACT.exists():
+    pytesseract.pytesseract.tesseract_cmd = str(_WIN_TESSERACT)
+
+TEXT_EXTS = {".txt", ".md", ".text"}
+PDF_EXTS = {".pdf"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".webp"}
+
+MIN_OCR_CHARS = 50  # below this, treat the image as a photo and caption it
+
+_captioner = None
+
+
+# ---------- Readers ----------
+
+def read_text_file(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="ignore")
+
+
+def read_pdf(path: Path) -> str:
+    reader = PdfReader(str(path))
+    pages = [page.extract_text() or "" for page in reader.pages]
+    text = "\n".join(pages).strip()
+    if not text:
+        raise ValueError(
+            "No text found in this PDF. It may be a scanned document; "
+            "convert its pages to images and run them through the image option."
+        )
+    return text
+
+
+def caption_image(image: Image.Image) -> str:
+    """Describe an image with BLIP (loaded only when needed)."""
+    global _captioner
+    if _captioner is None:
+        from transformers import pipeline
+
+        _captioner = pipeline(
+            "image-to-text", model="Salesforce/blip-image-captioning-base"
+        )
+    return _captioner(image)[0]["generated_text"]
+
+
+def summarize_image(path: Path) -> str:
+    image = Image.open(path).convert("RGB")
+    text = pytesseract.image_to_string(image).strip()
+
+    if len(text) >= MIN_OCR_CHARS:
+        return summarize(text)
+
+    # Little or no text: describe what the image shows instead
+    return f"Image description: {caption_image(image)}"
+
+
+def summarize_file(path_str: str) -> str:
+    path = Path(path_str)
+    if not path.is_file():
+        raise FileNotFoundError(f"File not found: {path}")
+
+    ext = path.suffix.lower()
+    if ext in TEXT_EXTS:
+        return summarize(read_text_file(path))
+    if ext in PDF_EXTS:
+        return summarize(read_pdf(path))
+    if ext in IMAGE_EXTS:
+        return summarize_image(path)
+
+    raise ValueError(f"Unsupported file type: {ext}")
+
+
+# ---------- User input ----------
+
+def clean_path(raw: str) -> str:
+    """Remove quotes added by drag-and-drop or 'Copy as path'."""
+    return raw.strip().strip('"').strip("'")
+
+
+def browse_for_file(exts: set[str]) -> str:
+    """Open a file-picker window. Returns '' if unavailable or cancelled."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        patterns = " ".join(f"*{e}" for e in sorted(exts))
+        path = filedialog.askopenfilename(filetypes=[("Supported files", patterns)])
+        root.destroy()
+        return path
+    except Exception:
+        print("File browser isn't available here. Please type the path instead.")
+        return ""
+
+
+def ask_for_file(kind: str, exts: set[str]) -> str | None:
+    prompt = f"Enter the {kind} path (or drag the file here), or press Enter to browse: "
+    raw = clean_path(input(prompt))
+    if not raw:
+        raw = browse_for_file(exts)
+    if not raw:
+        print("No file chosen.")
+        return None
+    if Path(raw).suffix.lower() not in exts:
+        print(f"That doesn't look like a {kind} file (expected: {', '.join(sorted(exts))}).")
+        return None
+    return raw
+
+
+def read_pasted_text() -> str:
+    print("Paste your text below. When finished, type END on a new line and press Enter.")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip().upper() == "END":
+            break
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
+def show(summary: str) -> None:
+    print("\n" + "=" * 60)
+    print("SUMMARY")
+    print("=" * 60)
+    print(summary)
+    print("=" * 60 + "\n")
+
+
+MENU = """
+What do you want to summarize?
+  1) PDF file
+  2) Text file
+  3) Paste text
+  4) Image (text is read with OCR, or the image is described)
+  5) Quit
+"""
+
+
+def interactive() -> None:
+    while True:
+        print(MENU)
+        choice = input("Choose 1-5: ").strip().lower()
+
+        if choice in {"5", "q", "quit", "exit"}:
+            print("Goodbye!")
+            return
+
+        try:
+            if choice == "1":
+                path = ask_for_file("PDF", PDF_EXTS)
+                result = summarize_file(path) if path else None
+            elif choice == "2":
+                path = ask_for_file("text", TEXT_EXTS)
+                result = summarize_file(path) if path else None
+            elif choice == "3":
+                text = read_pasted_text()
+                if not text:
+                    print("Nothing was pasted.")
+                    continue
+                result = summarize(text)
+            elif choice == "4":
+                path = ask_for_file("image", IMAGE_EXTS)
+                result = summarize_file(path) if path else None
+            else:
+                print("Please enter a number from 1 to 5.")
+                continue
+
+            if result:
+                print("\nSummarizing... (the first run can take a while)")
+                show(result)
+        except Exception as e:  # keep the menu running after any error
+            print(f"\nCould not summarize: {e}\n")
+
+
+if __name__ == "__main__":
+    try:
+        if len(sys.argv) > 1:
+            for arg in sys.argv[1:]:
+                print(f"\n--- {arg} ---")
+                print(summarize_file(clean_path(arg)))
+        else:
+            interactive()
+    except KeyboardInterrupt:
+        print("\nStopped.")
