@@ -15,8 +15,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from summarize_any import IMAGE_EXTS, PDF_EXTS, TEXT_EXTS, summarize_file
-from summarize_langchain import summarize
+try:
+    from .summarize_any import IMAGE_EXTS, PDF_EXTS, TEXT_EXTS, summarize_file
+    from .summarize_langchain import summarize
+except ImportError:
+    from summarize_any import IMAGE_EXTS, PDF_EXTS, TEXT_EXTS, summarize_file
+    from summarize_langchain import summarize
 
 ALLOWED_EXTS = TEXT_EXTS | PDF_EXTS | IMAGE_EXTS
 MAX_UPLOAD_MB = 20

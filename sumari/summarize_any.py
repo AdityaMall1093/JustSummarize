@@ -60,37 +60,42 @@ def caption_image(image: Image.Image) -> str:
     """Describe an image with BLIP (loaded only when needed)."""
     global _captioner
     if _captioner is None:
-        from transformers import pipeline
+        from transformers import BlipForConditionalGeneration, BlipProcessor
 
-        _captioner = pipeline(
-            "image-to-text", model="Salesforce/blip-image-captioning-base"
+        name = "Salesforce/blip-image-captioning-base"
+        _captioner = (
+            BlipProcessor.from_pretrained(name),
+            BlipForConditionalGeneration.from_pretrained(name),
         )
-    return _captioner(image)[0]["generated_text"]
+    processor, blip = _captioner
+    inputs = processor(images=image, return_tensors="pt")
+    output_ids = blip.generate(**inputs, max_new_tokens=40)
+    return processor.decode(output_ids[0], skip_special_tokens=True).strip()
 
 
-def summarize_image(path: Path) -> str:
+def summarize_image(path: Path, length: str = "medium") -> str:
     image = Image.open(path).convert("RGB")
     text = pytesseract.image_to_string(image).strip()
 
     if len(text) >= MIN_OCR_CHARS:
-        return summarize(text)
+        return summarize(text, length)
 
     # Little or no text: describe what the image shows instead
     return f"Image description: {caption_image(image)}"
 
 
-def summarize_file(path_str: str) -> str:
+def summarize_file(path_str: str, length: str = "medium") -> str:
     path = Path(path_str)
     if not path.is_file():
         raise FileNotFoundError(f"File not found: {path}")
 
     ext = path.suffix.lower()
     if ext in TEXT_EXTS:
-        return summarize(read_text_file(path))
+        return summarize(read_text_file(path), length)
     if ext in PDF_EXTS:
-        return summarize(read_pdf(path))
+        return summarize(read_pdf(path), length)
     if ext in IMAGE_EXTS:
-        return summarize_image(path)
+        return summarize_image(path, length)
 
     raise ValueError(f"Unsupported file type: {ext}")
 

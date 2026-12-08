@@ -47,10 +47,10 @@ langchain-core>=0.3.0
 langchain-community>=0.3.0
 langchain-text-splitters>=0.3.0
 langchain-anthropic>=0.3.0
-langchain-huggingface>=0.1.0
 
 # --- App / Serving (optional) ---
 fastapi>=0.110.0
 uvicorn>=0.29.0
+python-multipart>=0.0.9   # needed for file uploads in FastAPI
 streamlit>=1.33.0
 python-dotenv>=1.0.0
