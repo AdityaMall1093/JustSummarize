@@ -99,6 +99,7 @@ code {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .topbar {
@@ -116,10 +117,6 @@ code {
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.icon-btn.menu-btn {
-  display: none;
 }
 
 .banner {
@@ -199,10 +196,17 @@ code {
   display: flex;
   flex-direction: column;
   width: 288px;
+  min-height: 0;
   flex-shrink: 0;
   padding: 12px;
   background: var(--panel);
   border-right: 1px solid var(--border);
+  transition: margin-left 0.2s ease, transform 0.2s ease;
+}
+
+/* Desktop: collapsed sidebar slides out and the main area takes its space */
+.sidebar.closed {
+  margin-left: -288px;
 }
 
 .side-top {
@@ -235,10 +239,6 @@ code {
   width: 52px;
   height: 52px;
   border-radius: 14px;
-}
-
-.icon-btn.close-btn {
-  display: none;
 }
 
 .new-chat {
@@ -279,6 +279,7 @@ code {
 
 .chat-list {
   flex: 1;
+  min-height: 0; /* let the list shrink and scroll instead of pushing the footer off-screen */
   overflow-y: auto;
   margin: 0 -4px;
   padding: 0 4px;
@@ -363,6 +364,7 @@ code {
 
 .side-foot {
   display: flex;
+  flex-shrink: 0;
   flex-direction: column;
   gap: 10px;
   padding-top: 12px;
@@ -887,8 +889,15 @@ code {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 40;
+    max-width: 85vw;
     transform: translateX(-100%);
     transition: transform 0.2s ease;
+  }
+
+  /* overrides the desktop collapse rule inside the drawer layout */
+  .sidebar.closed {
+    margin-left: 0;
+    transform: translateX(-100%);
   }
 
   .sidebar.open {
@@ -902,11 +911,6 @@ code {
     inset: 0;
     z-index: 30;
     background: rgba(0, 0, 0, 0.4);
-  }
-
-  .icon-btn.menu-btn,
-  .icon-btn.close-btn {
-    display: inline-flex;
   }
 
   .suggestions {

@@ -32,7 +32,10 @@ tqdm>=4.66.0
 # --- Document Input (PDF, DOCX, HTML, web) ---
 pypdf>=4.0.0
 pillow>=10.0.0
-pytesseract>=0.3.10    # also needs the Tesseract program installed (see notes)
+pytesseract>=0.3.10    # optional; also needs the Tesseract program installed
+pymupdf>=1.24.0        # renders scanned PDF pages to images (no poppler needed)
+rapidocr-onnxruntime   # OCR for scanned PDFs/images (no Tesseract binary needed)
+pdf2image>=1.17.0      # optional; needs poppler program installed
 python-docx>=1.1.0
 beautifulsoup4>=4.12.0
 lxml>=5.1.0

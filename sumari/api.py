@@ -1,4 +1,4 @@
-"""FastAPI backend for the summarizer UI.
+"""FastAPI backend for the JustSummarizer UI.
 
 Start it from the folder that holds summarize_any.py and summarize_langchain.py:
     python -m uvicorn api:app --port 8000
@@ -26,7 +26,7 @@ ALLOWED_EXTS = TEXT_EXTS | PDF_EXTS | IMAGE_EXTS
 MAX_UPLOAD_MB = 20
 LENGTHS = {"short", "medium", "long"}
 
-app = FastAPI(title="Summarizer API")
+app = FastAPI(title="JustSummarizer API")
 
 app.add_middleware(
     CORSMiddleware,

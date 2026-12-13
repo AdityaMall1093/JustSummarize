@@ -9,7 +9,8 @@ export type StoreState = {
   length: Length;
 };
 
-const KEY = "summarizer:v1";
+const KEY = "justsummarizer:v1";
+const LEGACY_KEY = "summarizer:v1"; // pre-rename key, read once so chats survive the rename
 const EMPTY: StoreState = {
   chats: [],
   activeId: null,
@@ -25,7 +26,9 @@ function hydrate() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw =
+      window.localStorage.getItem(KEY) ??
+      window.localStorage.getItem(LEGACY_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw) as Partial<StoreState>;
     // A reload can't resume a request, so mark unfinished answers as stopped

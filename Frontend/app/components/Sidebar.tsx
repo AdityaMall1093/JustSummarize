@@ -11,6 +11,7 @@ type Props = {
   online: boolean | null;
   theme: Theme;
   onClose: () => void;
+  onNavigate: () => void; // closeOnMobile: dismiss drawer after picking a chat
   onNew: () => void;
   onSelect: (id: string) => void;
   onRename: (id: string, title: string) => void;
@@ -74,13 +75,18 @@ export function Sidebar(props: Props) {
   return (
     <>
       {open && <div className="backdrop" onClick={props.onClose} />}
-      <aside className={open ? "sidebar open" : "sidebar"}>
+      <aside
+        id="sidebar"
+        className={open ? "sidebar open" : "sidebar closed"}
+        aria-hidden={!open}
+        inert={!open || undefined}
+      >
         <div className="side-top">
           <div className="brand">
             <span className="logo">
               <Icon name="lines" size={15} />
             </span>
-            Summarizer
+            JustSummarizer
           </div>
           <button
             className="icon-btn close-btn"
@@ -95,7 +101,7 @@ export function Sidebar(props: Props) {
           className="new-chat"
           onClick={() => {
             props.onNew();
-            props.onClose();
+            props.onNavigate();
           }}
         >
           <Icon name="plus" size={16} /> New chat
@@ -166,7 +172,7 @@ export function Sidebar(props: Props) {
                         title={c.title}
                         onClick={() => {
                           props.onSelect(c.id);
-                          props.onClose();
+                          props.onNavigate();
                         }}
                       >
                         {c.title}

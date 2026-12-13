@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Summarizer",
-  description: "Summarize PDFs, text, and images",
+  title: "JustSummarizer",
+  description: "JustSummarizer — summarize PDFs, text, and images",
 };
 
 export const viewport: Viewport = {

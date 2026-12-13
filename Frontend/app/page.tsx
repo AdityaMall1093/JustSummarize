@@ -47,6 +47,29 @@ export default function Home() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const online = useServerStatus();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Start open on wide screens, closed (drawer) on narrow ones
+  useEffect(() => {
+    setSidebarOpen(window.matchMedia("(min-width: 861px)").matches);
+  }, []);
+
+  // Escape closes the sidebar
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setSidebarOpen(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
+  // Selecting a chat only dismisses the sidebar on mobile (drawer mode);
+  // on desktop the sidebar stays put.
+  function closeOnMobile() {
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      setSidebarOpen(false);
+    }
+  }
   const [dragging, setDragging] = useState(false);
   const composer = useRef<ComposerHandle>(null);
   const dragDepth = useRef(0);
@@ -107,6 +130,7 @@ export default function Home() {
         online={online}
         theme={state.theme}
         onClose={() => setSidebarOpen(false)}
+        onNavigate={closeOnMobile}
         onNew={newChat}
         onSelect={selectChat}
         onRename={renameChat}
@@ -119,8 +143,11 @@ export default function Home() {
         <header className="topbar">
           <button
             className="icon-btn menu-btn"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open sidebar"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
+            aria-expanded={sidebarOpen}
+            aria-controls="sidebar"
+            title={sidebarOpen ? "Close sidebar" : "Open sidebar"}
           >
             <Icon name="menu" />
           </button>
