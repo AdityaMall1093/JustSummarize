@@ -49,6 +49,19 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+@app.get("/models")
+def list_models() -> dict:
+    return {
+        "models": [
+            {
+                "id": "facebook/bart-large-cnn",
+                "name": "BART large (local, CPU)",
+                "default": True,
+            }
+        ]
+    }
+
+
 @app.post("/summarize")
 async def summarize_endpoint(
     file: UploadFile | None = File(default=None),

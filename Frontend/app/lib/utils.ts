@@ -1,6 +1,6 @@
-import type { Attachment, Length } from "./types";
+import type { Attachment, Chat, Length } from "./types";
 
-export const ACCEPT = ".pdf,.txt,.md,.png,.jpg,.jpeg,.bmp,.tiff,.webp";
+export const ACCEPT = ".pdf,.txt,.md,.text,.png,.jpg,.jpeg,.bmp,.tiff,.webp";
 export const MAX_MB = 20;
 export const MAX_FILES = 5;
 
@@ -30,10 +30,11 @@ export function validateFile(file: File): string | null {
     !(
       PDF_RE.test(file.name) ||
       IMAGE_RE.test(file.name) ||
-      TEXT_RE.test(file.name)
+      TEXT_RE.test(file.name) ||
+      /\.(text)$/i.test(file.name)
     )
   ) {
-    return `"${file.name}" isn't supported. Use a PDF, TXT, MD, or image file.`;
+    return `"${file.name}" isn't supported. Use a PDF, TXT, MD, TEXT, or image file.`;
   }
   if (file.size === 0) return `"${file.name}" is empty.`;
   if (file.size > MAX_MB * 1024 * 1024)
@@ -55,6 +56,27 @@ export function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto)
     return crypto.randomUUID();
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+export function exportChatsText(chats: Chat[]): string {
+  if (!chats.length) return "No chats to export.\n";
+  const lines: string[] = [];
+  chats.forEach((c) => {
+    const d = new Date(c.updatedAt);
+    const title = c.title ?? "Untitled";
+    const date = `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+    lines.push(`=== ${title} (${date}) ===`);
+    c.messages.forEach((m) => {
+      const role = m.role === "user" ? "You" : "Assistant";
+      const text = m.text ? `You: ${m.text}\n` : "";
+      const attach = m.attachments && m.attachments.length > 0 ? `\nAttachments:\n${m.attachments
+        .map((a) => `• ${a.kind}: ${a.name} (${formatSize(a.size)})`)
+        .join("\n")}\n` : "";
+      lines.push(`[${role}]${text}${attach}Summary: ${m.items?.find((i) => i.summary)?.summary ?? "none"}…`);
+    });
+    lines.push("");
+  });
+  return lines.join("\n");
 }
 
 export function downloadText(filename: string, content: string): void {

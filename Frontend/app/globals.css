@@ -192,6 +192,21 @@ code {
 
 /* ---------- Sidebar ---------- */
 
+.export-btn {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.export-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+
 .sidebar {
   display: flex;
   flex-direction: column;

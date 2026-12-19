@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Chat, Theme } from "../lib/types";
+import { downloadText, exportChatsText } from "../lib/utils";
 import { Icon } from "./Icon";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
   open: boolean;
   online: boolean | null;
   theme: Theme;
+  model: string | null;
   onClose: () => void;
   onNavigate: () => void; // closeOnMobile: dismiss drawer after picking a chat
   onNew: () => void;
@@ -53,7 +55,7 @@ const THEMES: {
 ];
 
 export function Sidebar(props: Props) {
-  const { chats, activeId, open, online, theme } = props;
+  const { chats, activeId, open, online, theme, model } = props;
   const [query, setQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -61,9 +63,12 @@ export function Sidebar(props: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const q = query.trim().toLowerCase();
-  const filtered = q
-    ? chats.filter((c) => c.title.toLowerCase().includes(q))
-    : chats;
+  const matchesQuery = (c: Chat) =>
+    c.title.toLowerCase().includes(q) ||
+    c.messages.some((m) =>
+      m.attachments?.some((a) => a.name.toLowerCase().includes(q)),
+    );
+  const filtered = q ? chats.filter(matchesQuery) : chats;
   const groups = groupChats(filtered);
 
   function commitRename(id: string) {
@@ -259,8 +264,23 @@ export function Sidebar(props: Props) {
                   ? "Connected"
                   : "Offline"}
             </span>
+            <span
+              className="export-btn"
+              onClick={() => {
+                if (chats.length)
+                  downloadText("justsummarizer-chats.txt", exportChatsText(chats));
+                else alert("No chats to export");
+              }}
+            >
+              Export chats
+            </span>
           </div>
         </div>
+        {model && (
+          <div className="foot-row" style={{ marginTop: "8px", fontSize: "12px", color: var(--muted) }}>
+            <span>Model: {model}</span>
+          </div>
+        )}
       </aside>
     </>
   );

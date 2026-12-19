@@ -20,6 +20,7 @@ import {
   stopAll,
 } from "./lib/engine";
 import { getServerSnapshot, getSnapshot, subscribe } from "./lib/store";
+import { API_URL } from "./lib/api";
 import { useServerStatus } from "./lib/useServerStatus";
 
 const SUGGESTIONS = [
@@ -47,11 +48,33 @@ export default function Home() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const online = useServerStatus();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [model, setModel] = useState<string | null>(null);
 
-  // Start open on wide screens, closed (drawer) on narrow ones
+  // Start open on wide screens, closed (drawer) on narrow ones.
+  // Persist the choice so a reload keeps the same layout.
   useEffect(() => {
-    setSidebarOpen(window.matchMedia("(min-width: 861px)").matches);
+    try {
+      const saved = window.localStorage.getItem("justsummarizer:sidebar");
+      if (saved !== null) {
+        setSidebarOpen(saved === "1");
+      } else {
+        setSidebarOpen(window.matchMedia("(min-width: 861px)").matches);
+      }
+    } catch {
+      setSidebarOpen(window.matchMedia("(min-width: 861px)").matches);
+    }
   }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "justsummarizer:sidebar",
+        sidebarOpen ? "1" : "0",
+      );
+    } catch {
+      // storage unavailable; ignore
+    }
+  }, [sidebarOpen]);
 
   // Escape closes the sidebar
   useEffect(() => {
@@ -89,6 +112,37 @@ export default function Home() {
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [chat?.messages, chat?.id]);
+
+  // Fetch the model name from the backend (displayed in the sidebar footer)
+  useEffect(() => {
+    fetch(`${API_URL}/models`)
+      .then(async (r) => {
+        const json = await r.json().catch(() => ({}));
+        return json?.models?.[0]?.name ?? "BART";
+      })
+      .then(setModel)
+      .catch(() => setModel("BART"));
+  }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.shiftKey && e.key.toLowerCase() === "o") {
+        // Ctrl/Cmd+Shift+O: new chat
+        e.preventDefault();
+        newChat();
+        setSidebarOpen(false);
+      }
+      if (e.key.toLowerCase() === "k") {
+        // Ctrl/Cmd+K: focus the composer
+        e.preventDefault();
+        composer.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [newChat]);
 
   function hasFiles(e: DragEvent) {
     return Array.from(e.dataTransfer.types).includes("Files");
@@ -129,6 +183,7 @@ export default function Home() {
         open={sidebarOpen}
         online={online}
         theme={state.theme}
+        model={model}
         onClose={() => setSidebarOpen(false)}
         onNavigate={closeOnMobile}
         onNew={newChat}

@@ -106,13 +106,8 @@ function AssistantMessage({
                 >
                   <Icon name={copied ? "check" : "copy"} size={15} />
                 </button>
-                <button
-                  className="icon-btn small"
-                  onClick={() => downloadText("summary.txt", fullText)}
-                  aria-label="Download summary"
-                  title="Download as .txt"
-                >
-                  <Icon name="download" size={15} />
+                <button className="text-btn small" onClick={() => downloadText("summary.txt", fullText)}>
+                  Download .txt
                 </button>
               </>
             )}
