@@ -277,8 +277,8 @@ export function Sidebar(props: Props) {
           </div>
         </div>
         {model && (
-          <div className="foot-row" style={{ marginTop: "8px", fontSize: "12px", color: var(--muted) }}>
-            <span>Model: {model}</span>
+          <div className="model-chip">
+            <Icon name="lines" size={13} /> {model}
           </div>
         )}
       </aside>
